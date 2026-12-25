@@ -1,0 +1,5 @@
+-- Seed data note:
+-- The frontend ships with a clearly labeled illustrative catalog in lib/demo-data.ts,
+-- so a fresh install is not empty. Real relational seed rows require auth users first.
+-- Create demo users through /register (one musician and one venue_owner/event_organizer),
+-- then create gig rows while authenticated as the organizer. Never hardcode auth UUIDs.
