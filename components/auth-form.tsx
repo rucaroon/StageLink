@@ -1,6 +1,8 @@
 
 'use client';
 
+/* eslint-disable react/no-unescaped-entities */
+
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,10 +35,30 @@ const roles: {
   description: string;
   icon: typeof Music2;
 }[] = [
-  { value: 'musician', label: 'Musician / Band', description: 'I perform and create music.', icon: Music2 },
-  { value: 'audience', label: 'Audience', description: 'I enjoy discovering live music.', icon: Users },
-  { value: 'venue_owner', label: 'Venue', description: 'I manage a music venue.', icon: Store },
-  { value: 'event_organizer', label: 'Event Organizer', description: 'I organize music events.', icon: CalendarDays },
+  {
+    value: 'musician',
+    label: 'Musician / Band',
+    description: 'I perform and create music.',
+    icon: Music2,
+  },
+  {
+    value: 'audience',
+    label: 'Audience',
+    description: 'I enjoy discovering live music.',
+    icon: Users,
+  },
+  {
+    value: 'venue_owner',
+    label: 'Venue',
+    description: 'I manage a music venue.',
+    icon: Store,
+  },
+  {
+    value: 'event_organizer',
+    label: 'Event Organizer',
+    description: 'I organize music events.',
+    icon: CalendarDays,
+  },
 ];
 
 const registrationSchema = z.object({
@@ -63,9 +85,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   const isGenreRole = role === 'musician' || role === 'audience';
 
-  const categories = role === 'venue_owner'
-    ? ['Cafe', 'Restaurant']
-    : ['Event', 'Concert', 'Festival'];
+  const categories =
+    role === 'venue_owner'
+      ? ['Cafe', 'Restaurant']
+      : ['Event', 'Concert', 'Festival'];
 
   const inputClass =
     'mt-2 w-full rounded-lg border border-[#ddd] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#C8102E]';
@@ -153,7 +176,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             music_genres: role === 'musician' ? selections : [],
             favorite_genres: role === 'audience' ? selections : [],
             venue_category: role === 'venue_owner' ? selections[0] : null,
-            organizer_category: role === 'event_organizer' ? selections[0] : null,
+            organizer_category:
+              role === 'event_organizer' ? selections[0] : null,
           },
         },
       });
@@ -165,7 +189,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         router.push('/dashboard');
         router.refresh();
       } else {
-        toast.success('Registrasi berhasil. Silakan cek email untuk verifikasi.');
+        toast.success(
+          'Registrasi berhasil. Silakan cek email untuk verifikasi.'
+        );
         router.push('/login');
       }
     } catch (error) {
@@ -207,6 +233,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   async function handleResetPassword() {
     const resetEmail = prompt('Masukkan email untuk reset password:');
+
     if (!resetEmail) return;
 
     try {
@@ -218,9 +245,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       );
 
       if (error) throw error;
+
       toast.success('Link reset password berhasil diminta.');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Gagal mengirim link reset.');
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Gagal mengirim link reset.'
+      );
     }
   }
 
@@ -256,7 +288,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           disabled={loading}
           className="btn-primary flex w-full items-center justify-center gap-2 py-3.5"
         >
-          {loading ? <Loader2 size={17} className="animate-spin" /> : <>Log in <ArrowRight size={16} /></>}
+          {loading ? (
+            <Loader2 size={17} className="animate-spin" />
+          ) : (
+            <>
+              Log in <ArrowRight size={16} />
+            </>
+          )}
         </button>
 
         <button
@@ -284,6 +322,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           <span>Registration</span>
           <span>Step {step} of 4</span>
         </div>
+
         <div className="h-1.5 overflow-hidden rounded-full bg-[#eee]">
           <div
             className="h-full rounded-full bg-[#C8102E] transition-all duration-300"
@@ -295,8 +334,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       {step === 1 && (
         <section className="space-y-5">
           <div>
-            <p className="section-label">Step 01 — Personal Information</p>
-            <h2 className="display text-4xl font-bold uppercase">YOUR DETAILS.</h2>
+            <p className="section-label">
+              Step 01 — Personal Information
+            </p>
+            <h2 className="display text-4xl font-bold uppercase">
+              YOUR DETAILS.
+            </h2>
             <p className="mt-2 text-sm text-[#777]">
               First, tell us a little about yourself.
             </p>
@@ -304,22 +347,49 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
           <label className="block text-xs font-bold">
             Full name
-            <input className={inputClass} placeholder="Your full name" value={name} onChange={(event) => setName(event.target.value)} required />
+            <input
+              className={inputClass}
+              placeholder="Your full name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+            />
           </label>
 
           <label className="block text-xs font-bold">
             Email address
-            <input type="email" className={inputClass} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input
+              type="email"
+              className={inputClass}
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
           </label>
 
           <label className="block text-xs font-bold">
             Phone number
-            <input type="tel" className={inputClass} placeholder="+628123456789" value={phone} onChange={(event) => setPhone(event.target.value)} required />
+            <input
+              type="tel"
+              className={inputClass}
+              placeholder="+628123456789"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              required
+            />
           </label>
 
           <label className="block text-xs font-bold">
             Password
-            <input type="password" className={inputClass} placeholder="At least 8 characters" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <input
+              type="password"
+              className={inputClass}
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
           </label>
         </section>
       )}
@@ -327,7 +397,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       {step === 2 && (
         <section className="space-y-5">
           <div>
-            <p className="section-label">Step 02 — Choose Your Role</p>
+            <p className="section-label">
+              Step 02 — Choose Your Role
+            </p>
             <h2 className="display text-4xl font-bold uppercase">
               I&apos;M JOINING AS...
             </h2>
@@ -355,10 +427,27 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                       : 'border-[#e5e5e5] hover:border-[#aaa]'
                   }`}
                 >
-                  <Icon size={25} className={active ? 'text-[#C8102E]' : 'text-[#777]'} />
-                  <p className="mt-4 text-sm font-black">{item.label}</p>
-                  <p className="mt-1 text-xs text-[#888]">{item.description}</p>
-                  {active && <Check size={18} className="absolute right-4 top-4 text-[#C8102E]" />}
+                  <Icon
+                    size={25}
+                    className={
+                      active ? 'text-[#C8102E]' : 'text-[#777]'
+                    }
+                  />
+
+                  <p className="mt-4 text-sm font-black">
+                    {item.label}
+                  </p>
+
+                  <p className="mt-1 text-xs text-[#888]">
+                    {item.description}
+                  </p>
+
+                  {active && (
+                    <Check
+                      size={18}
+                      className="absolute right-4 top-4 text-[#C8102E]"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -370,17 +459,23 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <section className="space-y-5">
           <div>
             <p className="section-label">Step 03 — Preferences</p>
+
             <h2 className="display text-4xl font-bold uppercase">
               {role === 'musician' && 'YOUR SOUND.'}
               {role === 'audience' && 'YOUR FAVORITE SOUND.'}
               {role === 'venue_owner' && 'YOUR VENUE.'}
               {role === 'event_organizer' && 'YOUR EVENTS.'}
             </h2>
+
             <p className="mt-2 text-sm text-[#777]">
-              {role === 'musician' && 'Which music genres do you perform? Select all that apply.'}
-              {role === 'audience' && 'Which music genres do you enjoy? Select all that apply.'}
-              {role === 'venue_owner' && 'What type of venue do you manage?'}
-              {role === 'event_organizer' && 'What type of events do you organize?'}
+              {role === 'musician' &&
+                'Which music genres do you perform? Select all that apply.'}
+              {role === 'audience' &&
+                'Which music genres do you enjoy? Select all that apply.'}
+              {role === 'venue_owner' &&
+                'What type of venue do you manage?'}
+              {role === 'event_organizer' &&
+                'What type of events do you organize?'}
             </p>
           </div>
 
@@ -399,13 +494,18 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                       : 'border-[#ddd] bg-white text-[#555] hover:border-[#C8102E]'
                   }`}
                 >
-                  {active && <Check size={12} className="mr-1 inline" />}
+                  {active && (
+                    <Check size={12} className="mr-1 inline" />
+                  )}
                   {item}
                 </button>
               );
             })}
           </div>
-          <p className="text-xs text-[#999]">{selections.length} selected</p>
+
+          <p className="text-xs text-[#999]">
+            {selections.length} selected
+          </p>
         </section>
       )}
 
@@ -413,7 +513,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <section className="space-y-5">
           <div>
             <p className="section-label">Step 04 — Final Review</p>
-            <h2 className="display text-4xl font-bold uppercase">READY TO JOIN?</h2>
+            <h2 className="display text-4xl font-bold uppercase">
+              READY TO JOIN?
+            </h2>
             <p className="mt-2 text-sm text-[#777]">
               Review your information before creating your account.
             </p>
@@ -424,21 +526,31 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               <p className="text-xs text-[#999]">Full name</p>
               <p className="mt-1 font-bold">{name}</p>
             </div>
+
             <div>
               <p className="text-xs text-[#999]">Email address</p>
               <p className="mt-1 font-bold">{email}</p>
             </div>
+
             <div>
               <p className="text-xs text-[#999]">Phone number</p>
               <p className="mt-1 font-bold">{phone}</p>
             </div>
+
             <div>
               <p className="text-xs text-[#999]">Joining as</p>
-              <p className="mt-1 font-bold">{roles.find((item) => item.value === role)?.label}</p>
+              <p className="mt-1 font-bold">
+                {roles.find((item) => item.value === role)?.label}
+              </p>
             </div>
+
             <div>
-              <p className="text-xs text-[#999]">{isGenreRole ? 'Music genres' : 'Category'}</p>
-              <p className="mt-1 font-bold">{selections.join(', ')}</p>
+              <p className="text-xs text-[#999]">
+                {isGenreRole ? 'Music genres' : 'Category'}
+              </p>
+              <p className="mt-1 font-bold">
+                {selections.join(', ')}
+              </p>
             </div>
           </div>
         </section>
@@ -471,7 +583,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             disabled={loading}
             className="btn-primary flex flex-1 items-center justify-center gap-2 py-3.5"
           >
-            {loading ? <Loader2 size={17} className="animate-spin" /> : <>Create account <ArrowRight size={16} /></>}
+            {loading ? (
+              <Loader2 size={17} className="animate-spin" />
+            ) : (
+              <>
+                Create account <ArrowRight size={16} />
+              </>
+            )}
           </button>
         )}
       </div>
