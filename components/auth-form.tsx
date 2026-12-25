@@ -34,7 +34,7 @@ const roles: {
   icon: typeof Music2;
 }[] = [
   { value: 'musician', label: 'Musician / Band', description: 'I perform and create music.', icon: Music2 },
-  { value: 'audience', label: 'Audience', description: 'I love discovering live music.', icon: Users },
+  { value: 'audience', label: 'Audience', description: 'I enjoy discovering live music.', icon: Users },
   { value: 'venue_owner', label: 'Venue', description: 'I manage a music venue.', icon: Store },
   { value: 'event_organizer', label: 'Event Organizer', description: 'I organize music events.', icon: CalendarDays },
 ];
@@ -42,7 +42,10 @@ const roles: {
 const registrationSchema = z.object({
   name: z.string().min(2, 'Nama minimal 2 karakter.'),
   email: z.string().email('Email tidak valid.'),
-  phone: z.string().regex(/^(\+62|62|0)8[0-9]{7,11}$/, 'Nomor telepon Indonesia tidak valid.'),
+  phone: z.string().regex(
+    /^(\+62|62|0)8[0-9]{7,11}$/,
+    'Nomor telepon Indonesia tidak valid.'
+  ),
   password: z.string().min(8, 'Password minimal 8 karakter.'),
 });
 
@@ -60,10 +63,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   const isGenreRole = role === 'musician' || role === 'audience';
 
-  const categories =
-    role === 'venue_owner'
-      ? ['Cafe', 'Restaurant']
-      : ['Event', 'Concert', 'Festival'];
+  const categories = role === 'venue_owner'
+    ? ['Cafe', 'Restaurant']
+    : ['Event', 'Concert', 'Festival'];
 
   const inputClass =
     'mt-2 w-full rounded-lg border border-[#ddd] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#C8102E]';
@@ -92,16 +94,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     }
 
     if (step === 2 && !role) {
-      toast.error('Pilih role terlebih dahulu.');
+      toast.error('Silakan pilih role terlebih dahulu.');
       return false;
     }
 
     if (step === 3 && selections.length === 0) {
-      toast.error(
-        isGenreRole
-          ? 'Pilih minimal satu genre musik.'
-          : 'Pilih minimal satu kategori.'
-      );
+      toast.error('Silakan pilih minimal satu preferensi.');
       return false;
     }
 
@@ -114,8 +112,28 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   }
 
   async function submitRegistration() {
+    const validation = registrationSchema.safeParse({
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      password,
+    });
+
+    if (!validation.success) {
+      toast.error(validation.error.issues[0].message);
+      setStep(1);
+      return;
+    }
+
     if (!role) {
-      toast.error('Pilih role terlebih dahulu.');
+      toast.error('Silakan pilih role terlebih dahulu.');
+      setStep(2);
+      return;
+    }
+
+    if (selections.length === 0) {
+      toast.error('Silakan pilih minimal satu preferensi.');
+      setStep(3);
       return;
     }
 
@@ -193,7 +211,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
     try {
       const { error } = await createClient().auth.resetPasswordForEmail(
-        resetEmail,
+        resetEmail.trim(),
         {
           redirectTo: `${window.location.origin}/reset-password`,
         }
@@ -202,9 +220,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       if (error) throw error;
       toast.success('Link reset password berhasil diminta.');
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Gagal mengirim link reset.'
-      );
+      toast.error(error instanceof Error ? error.message : 'Gagal mengirim link reset.');
     }
   }
 
@@ -240,11 +256,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           disabled={loading}
           className="btn-primary flex w-full items-center justify-center gap-2 py-3.5"
         >
-          {loading ? (
-            <Loader2 size={17} className="animate-spin" />
-          ) : (
-            <>Log in <ArrowRight size={16} /></>
-          )}
+          {loading ? <Loader2 size={17} className="animate-spin" /> : <>Log in <ArrowRight size={16} /></>}
         </button>
 
         <button
@@ -292,22 +304,22 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
           <label className="block text-xs font-bold">
             Full name
-            <input className={inputClass} placeholder="Your full name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input className={inputClass} placeholder="Your full name" value={name} onChange={(event) => setName(event.target.value)} required />
           </label>
 
           <label className="block text-xs font-bold">
             Email address
-            <input type="email" className={inputClass} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <input type="email" className={inputClass} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </label>
 
           <label className="block text-xs font-bold">
             Phone number
-            <input type="tel" className={inputClass} placeholder="+628123456789" value={phone} onChange={(event) => setPhone(event.target.value)} />
+            <input type="tel" className={inputClass} placeholder="+628123456789" value={phone} onChange={(event) => setPhone(event.target.value)} required />
           </label>
 
           <label className="block text-xs font-bold">
             Password
-            <input type="password" className={inputClass} placeholder="At least 8 characters" value={password} onChange={(event) => setPassword(event.target.value)} />
+            <input type="password" className={inputClass} placeholder="At least 8 characters" value={password} onChange={(event) => setPassword(event.target.value)} required />
           </label>
         </section>
       )}
