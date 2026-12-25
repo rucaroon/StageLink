@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
@@ -27,18 +27,23 @@ const genres = [
   'Acoustic', 'Blues', 'Soul',
 ];
 
-const roleOptions = [
-  { value: 'musician', label: 'Musician / Band', desc: 'I perform and create music.', icon: Music2 },
-  { value: 'audience', label: 'Audience', desc: 'I love discovering live music.', icon: Users },
-  { value: 'venue_owner', label: 'Venue', desc: 'I manage a music venue.', icon: Store },
-  { value: 'event_organizer', label: 'Event Organizer', desc: 'I organize music events.', icon: CalendarDays },
-] as const;
+const roles: {
+  value: Role;
+  label: string;
+  description: string;
+  icon: typeof Music2;
+}[] = [
+  { value: 'musician', label: 'Musician / Band', description: 'I perform and create music.', icon: Music2 },
+  { value: 'audience', label: 'Audience', description: 'I love discovering live music.', icon: Users },
+  { value: 'venue_owner', label: 'Venue', description: 'I manage a music venue.', icon: Store },
+  { value: 'event_organizer', label: 'Event Organizer', description: 'I organize music events.', icon: CalendarDays },
+];
 
-const schema = z.object({
-  name: z.string().min(2, 'Nama minimal 2 karakter'),
-  email: z.string().email('Email tidak valid'),
-  phone: z.string().regex(/^(\+62|62|0)8[0-9]{7,11}$/, 'Nomor telepon Indonesia tidak valid'),
-  password: z.string().min(8, 'Password minimal 8 karakter'),
+const registrationSchema = z.object({
+  name: z.string().min(2, 'Nama minimal 2 karakter.'),
+  email: z.string().email('Email tidak valid.'),
+  phone: z.string().regex(/^(\+62|62|0)8[0-9]{7,11}$/, 'Nomor telepon Indonesia tidak valid.'),
+  password: z.string().min(8, 'Password minimal 8 karakter.'),
 });
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
@@ -46,12 +51,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('+62');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-
   const [role, setRole] = useState<Role | null>(null);
   const [selections, setSelections] = useState<string[]>([]);
 
@@ -62,6 +65,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       ? ['Cafe', 'Restaurant']
       : ['Event', 'Concert', 'Festival'];
 
+  const inputClass =
+    'mt-2 w-full rounded-lg border border-[#ddd] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#C8102E]';
+
   function toggleSelection(value: string) {
     setSelections((current) =>
       current.includes(value)
@@ -70,24 +76,24 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     );
   }
 
-  function nextStep() {
+  function validateStep() {
     if (step === 1) {
-      const parsed = schema.safeParse({
+      const result = registrationSchema.safeParse({
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
         password,
       });
 
-      if (!parsed.success) {
-        toast.error(parsed.error.issues[0].message);
-        return;
+      if (!result.success) {
+        toast.error(result.error.issues[0].message);
+        return false;
       }
     }
 
     if (step === 2 && !role) {
       toast.error('Pilih role terlebih dahulu.');
-      return;
+      return false;
     }
 
     if (step === 3 && selections.length === 0) {
@@ -96,14 +102,22 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           ? 'Pilih minimal satu genre musik.'
           : 'Pilih minimal satu kategori.'
       );
-      return;
+      return false;
     }
 
-    setStep((current) => current + 1);
+    return true;
+  }
+
+  function nextStep() {
+    if (!validateStep()) return;
+    setStep((current) => Math.min(current + 1, 4));
   }
 
   async function submitRegistration() {
-    if (!role) return;
+    if (!role) {
+      toast.error('Pilih role terlebih dahulu.');
+      return;
+    }
 
     setLoading(true);
 
@@ -118,42 +132,35 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             full_name: name.trim(),
             phone_number: phone.trim(),
             role,
-
             music_genres: role === 'musician' ? selections : [],
             favorite_genres: role === 'audience' ? selections : [],
-
-            venue_category:
-              role === 'venue_owner' ? selections[0] : null,
-
-            organizer_category:
-              role === 'event_organizer' ? selections[0] : null,
+            venue_category: role === 'venue_owner' ? selections[0] : null,
+            organizer_category: role === 'event_organizer' ? selections[0] : null,
           },
         },
       });
 
       if (error) throw error;
 
-      if (data.session && data.user) {
+      if (data.session) {
         toast.success('Account created successfully!');
         router.push('/dashboard');
         router.refresh();
       } else {
-        toast.success('Registrasi berhasil. Periksa email untuk verifikasi.');
+        toast.success('Registrasi berhasil. Silakan cek email untuk verifikasi.');
         router.push('/login');
       }
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Terjadi kesalahan saat membuat akun.'
+        error instanceof Error ? error.message : 'Registrasi gagal.'
       );
     } finally {
       setLoading(false);
     }
   }
 
-  async function login(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
     if (!email.trim() || password.length < 8) {
       toast.error('Masukkan email dan password minimal 8 karakter.');
@@ -180,11 +187,30 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
-  const inputClass = 'field mt-2';
+  async function handleResetPassword() {
+    const resetEmail = prompt('Masukkan email untuk reset password:');
+    if (!resetEmail) return;
+
+    try {
+      const { error } = await createClient().auth.resetPasswordForEmail(
+        resetEmail,
+        {
+          redirectTo: `${window.location.origin}/reset-password`,
+        }
+      );
+
+      if (error) throw error;
+      toast.success('Link reset password berhasil diminta.');
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Gagal mengirim link reset.'
+      );
+    }
+  }
 
   if (mode === 'login') {
     return (
-      <form onSubmit={login} className="space-y-4">
+      <form onSubmit={handleLogin} className="space-y-4">
         <label className="block text-xs font-bold">
           Email address
           <input
@@ -192,7 +218,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             className={inputClass}
             placeholder="you@example.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             required
           />
         </label>
@@ -204,39 +230,34 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             className={inputClass}
             placeholder="At least 8 characters"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             required
           />
         </label>
 
-        <button disabled={loading} className="btn-primary w-full py-3.5">
-          {loading ? <Loader2 className="animate-spin" size={17} /> : (
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn-primary flex w-full items-center justify-center gap-2 py-3.5"
+        >
+          {loading ? (
+            <Loader2 size={17} className="animate-spin" />
+          ) : (
             <>Log in <ArrowRight size={16} /></>
           )}
         </button>
 
         <button
           type="button"
-          onClick={async () => {
-            const resetEmail = prompt('Masukkan email untuk reset password:');
-            if (!resetEmail) return;
-
-            const { error } = await createClient().auth.resetPasswordForEmail(
-              resetEmail,
-              { redirectTo: `${location.origin}/reset-password` }
-            );
-
-            if (error) toast.error(error.message);
-            else toast.success('Link reset password dikirim jika email terdaftar.');
-          }}
+          onClick={handleResetPassword}
           className="w-full text-center text-xs font-bold text-[#B5121B]"
         >
           Forgot password?
         </button>
 
         <p className="text-center text-xs text-[#777]">
-          Don't have an account?{' '}
-          <Link className="font-black text-[#B5121B]" href="/register">
+          Don&apos;t have an account?{' '}
+          <Link href="/register" className="font-black text-[#B5121B]">
             Sign up
           </Link>
         </p>
@@ -246,14 +267,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <div className="space-y-6">
-
-      {/* PROGRESS */}
       <div>
-        <div className="mb-3 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-[#999]">
+        <div className="mb-3 flex justify-between text-[10px] font-black uppercase tracking-widest text-[#999]">
           <span>Registration</span>
           <span>Step {step} of 4</span>
         </div>
-
         <div className="h-1.5 overflow-hidden rounded-full bg-[#eee]">
           <div
             className="h-full rounded-full bg-[#C8102E] transition-all duration-300"
@@ -262,7 +280,6 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         </div>
       </div>
 
-      {/* PAGE 1: PERSONAL INFORMATION */}
       {step === 1 && (
         <section className="space-y-5">
           <div>
@@ -275,71 +292,49 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
           <label className="block text-xs font-bold">
             Full name
-            <input
-              className={inputClass}
-              placeholder="Your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+            <input className={inputClass} placeholder="Your full name" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
 
           <label className="block text-xs font-bold">
             Email address
-            <input
-              type="email"
-              className={inputClass}
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+            <input type="email" className={inputClass} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
 
           <label className="block text-xs font-bold">
             Phone number
-            <input
-              type="tel"
-              className={inputClass}
-              placeholder="+628123456789"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
+            <input type="tel" className={inputClass} placeholder="+628123456789" value={phone} onChange={(event) => setPhone(event.target.value)} />
           </label>
 
           <label className="block text-xs font-bold">
             Password
-            <input
-              type="password"
-              className={inputClass}
-              placeholder="At least 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <input type="password" className={inputClass} placeholder="At least 8 characters" value={password} onChange={(event) => setPassword(event.target.value)} />
           </label>
         </section>
       )}
 
-      {/* PAGE 2: ROLE SELECTION */}
       {step === 2 && (
         <section className="space-y-5">
           <div>
             <p className="section-label">Step 02 — Choose Your Role</p>
-            <h2 className="display text-4xl font-bold uppercase">I'M JOINING AS...</h2>
+            <h2 className="display text-4xl font-bold uppercase">
+              I&apos;M JOINING AS...
+            </h2>
             <p className="mt-2 text-sm text-[#777]">
               Choose how you want to be part of StageLink.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {roleOptions.map((option) => {
-              const Icon = option.icon;
-              const active = role === option.value;
+            {roles.map((item) => {
+              const Icon = item.icon;
+              const active = role === item.value;
 
               return (
                 <button
+                  key={item.value}
                   type="button"
-                  key={option.value}
                   onClick={() => {
-                    setRole(option.value);
+                    setRole(item.value);
                     setSelections([]);
                   }}
                   className={`relative rounded-xl border p-5 text-left transition ${
@@ -348,16 +343,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                       : 'border-[#e5e5e5] hover:border-[#aaa]'
                   }`}
                 >
-                  <Icon
-                    size={25}
-                    className={active ? 'text-[#C8102E]' : 'text-[#777]'}
-                  />
-                  <p className="mt-4 text-sm font-black">{option.label}</p>
-                  <p className="mt-1 text-xs text-[#888]">{option.desc}</p>
-
-                  {active && (
-                    <Check size={18} className="absolute right-4 top-4 text-[#C8102E]" />
-                  )}
+                  <Icon size={25} className={active ? 'text-[#C8102E]' : 'text-[#777]'} />
+                  <p className="mt-4 text-sm font-black">{item.label}</p>
+                  <p className="mt-1 text-xs text-[#888]">{item.description}</p>
+                  {active && <Check size={18} className="absolute right-4 top-4 text-[#C8102E]" />}
                 </button>
               );
             })}
@@ -365,19 +354,16 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         </section>
       )}
 
-      {/* PAGE 3: ROLE-BASED SELECTION */}
       {step === 3 && (
         <section className="space-y-5">
           <div>
             <p className="section-label">Step 03 — Preferences</p>
-
             <h2 className="display text-4xl font-bold uppercase">
               {role === 'musician' && 'YOUR SOUND.'}
               {role === 'audience' && 'YOUR FAVORITE SOUND.'}
               {role === 'venue_owner' && 'YOUR VENUE.'}
               {role === 'event_organizer' && 'YOUR EVENTS.'}
             </h2>
-
             <p className="mt-2 text-sm text-[#777]">
               {role === 'musician' && 'Which music genres do you perform? Select all that apply.'}
               {role === 'audience' && 'Which music genres do you enjoy? Select all that apply.'}
@@ -392,8 +378,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
               return (
                 <button
-                  type="button"
                   key={item}
+                  type="button"
                   onClick={() => toggleSelection(item)}
                   className={`rounded-full border px-4 py-3 text-xs font-bold transition ${
                     active
@@ -407,14 +393,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               );
             })}
           </div>
-
-          <p className="text-xs text-[#999]">
-            {selections.length} selected
-          </p>
+          <p className="text-xs text-[#999]">{selections.length} selected</p>
         </section>
       )}
 
-      {/* PAGE 4: REVIEW */}
       {step === 4 && (
         <section className="space-y-5">
           <div>
@@ -426,23 +408,30 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           </div>
 
           <div className="space-y-4 rounded-xl border border-[#e5e5e5] p-5 text-sm">
-            {[
-              ['Full name', name],
-              ['Email address', email],
-              ['Phone number', phone],
-              ['Joining as', roleOptions.find((item) => item.value === role)?.label || ''],
-              [isGenreRole ? 'Music genres' : 'Category', selections.join(', ')],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <p className="text-xs text-[#999]">{label}</p>
-                <p className="mt-1 font-bold">{value}</p>
-              </div>
-            ))}
+            <div>
+              <p className="text-xs text-[#999]">Full name</p>
+              <p className="mt-1 font-bold">{name}</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#999]">Email address</p>
+              <p className="mt-1 font-bold">{email}</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#999]">Phone number</p>
+              <p className="mt-1 font-bold">{phone}</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#999]">Joining as</p>
+              <p className="mt-1 font-bold">{roles.find((item) => item.value === role)?.label}</p>
+            </div>
+            <div>
+              <p className="text-xs text-[#999]">{isGenreRole ? 'Music genres' : 'Category'}</p>
+              <p className="mt-1 font-bold">{selections.join(', ')}</p>
+            </div>
           </div>
         </section>
       )}
 
-      {/* PAGE NAVIGATION */}
       <div className="flex gap-3">
         {step > 1 && (
           <button
@@ -450,7 +439,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             onClick={() => setStep((current) => current - 1)}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-[#ddd] py-3.5 text-xs font-black uppercase"
           >
-            <ArrowLeft size={15} /> Back
+            <ArrowLeft size={15} />
+            Back
           </button>
         )}
 
@@ -469,18 +459,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             disabled={loading}
             className="btn-primary flex flex-1 items-center justify-center gap-2 py-3.5"
           >
-            {loading ? (
-              <Loader2 size={17} className="animate-spin" />
-            ) : (
-              <>Create account <ArrowRight size={16} /></>
-            )}
+            {loading ? <Loader2 size={17} className="animate-spin" /> : <>Create account <ArrowRight size={16} /></>}
           </button>
         )}
       </div>
 
       <p className="text-center text-xs text-[#777]">
         Already have an account?{' '}
-        <Link className="font-black text-[#B5121B]" href="/login">
+        <Link href="/login" className="font-black text-[#B5121B]">
           Log in
         </Link>
       </p>
